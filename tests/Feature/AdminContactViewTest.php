@@ -33,6 +33,8 @@ class AdminContactViewTest extends TestCase
             ->assertSee(trim($long))
             ->html();
 
-        $this->assertStringNotContainsString('disabled', substr($html, 0, strpos($html, 'Xử lý') ?: strlen($html)));
+        // Thông tin liên hệ hiển thị dạng văn bản, không còn input/textarea/select disabled bị cắt chữ.
+        $this->assertDoesNotMatchRegularExpression('/<(input|textarea|select)\b[^>]*\bdisabled\b/', $html);
+        $this->assertStringNotContainsString('<textarea', $html);
     }
 }
