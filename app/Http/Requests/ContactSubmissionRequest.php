@@ -60,15 +60,16 @@ class ContactSubmissionRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:30', 'regex:/\A(?:0|\+84)[ .]*[1-9](?:[ .]*[0-9]){8,9}\z/'],
             'email' => ['nullable', 'email', 'max:255'],
-            'company' => ['nullable', 'string', 'max:255'],
-            'job_title' => ['nullable', Rule::in(array_keys(ContactSubmission::JOB_TITLES))],
-            'company_size' => ['nullable', Rule::in(array_keys(ContactSubmission::COMPANY_SIZES))],
-            'service_id' => ['nullable', 'integer', 'exists:services,id'],
+            'company' => ['required', 'string', 'max:255'],
+            'job_title' => ['required', Rule::in(array_keys(ContactSubmission::JOB_TITLES))],
+            'company_size' => ['required', Rule::in(array_keys(ContactSubmission::COMPANY_SIZES))],
+            // Bắt buộc chọn giải pháp, trừ khi đã có slug giải pháp (giải pháp chưa có trang riêng trong danh sách).
+            'service_id' => ['required_without:solution', 'nullable', 'integer', 'exists:services,id'],
             'solution' => ['nullable', 'string', 'max:255', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/'],
             'source' => ['nullable', 'in:contact-form,lead-form'],
             'idempotency_key' => ['nullable', 'uuid:4'],
-            'message' => ['required_unless:source,lead-form', 'nullable', 'string', 'max:5000'],
-            'consent' => $this->input('source') === 'lead-form' ? ['required', 'accepted'] : ['sometimes', 'accepted'],
+            'message' => ['nullable', 'string', 'max:5000'],
+            'consent' => ['required', 'accepted'],
             // Honeypot: bot thường điền, người dùng thật để trống.
             'website' => ['nullable', 'string'],
         ];
@@ -105,7 +106,11 @@ class ContactSubmissionRequest extends FormRequest
             'consent.accepted' => 'Bạn cần đồng ý với chính sách dữ liệu.',
             'consent.required' => 'Bạn cần đồng ý với chính sách dữ liệu.',
             'phone.regex' => 'Nhập số điện thoại Việt Nam bắt đầu bằng 0 hoặc +84.',
-            'message.required_unless' => 'Vui lòng nhập nội dung.',
+            'service_id.required_without' => 'Vui lòng chọn giải pháp quan tâm.',
+            'job_title.required' => 'Vui lòng chọn chức danh.',
+            'company_size.required' => 'Vui lòng chọn quy mô nhân sự.',
+            'job_title.in' => 'Giá trị chức danh không hợp lệ.',
+            'company_size.in' => 'Giá trị quy mô nhân sự không hợp lệ.',
         ];
     }
 }

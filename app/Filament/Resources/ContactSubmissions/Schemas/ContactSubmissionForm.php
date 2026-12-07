@@ -4,13 +4,31 @@ namespace App\Filament\Resources\ContactSubmissions\Schemas;
 
 use App\Models\ContactSubmission;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 
 class ContactSubmissionForm
 {
+    /**
+     * Ô chỉ xem: TextEntry hiển thị đủ nội dung, tự xuống dòng (ô input disabled bị cắt chữ).
+     *
+     * @param  array<string, string>|null  $labels  Bảng ánh xạ mã -> nhãn hiển thị
+     */
+    private static function entry(string $field, string $label, ?array $labels = null): TextEntry
+    {
+        $entry = TextEntry::make($field)
+            ->label($label)
+            ->placeholder('—')
+            ->extraAttributes(['class' => 'whitespace-pre-line break-words'])
+            ->copyable(in_array($field, ['phone', 'email'], true));
+        if ($labels !== null) {
+            $entry->formatStateUsing(fn ($state) => $labels[$state] ?? $state);
+        }
+
+        return $entry;
+    }
+
     public static function configure(Schema $schema): Schema
     {
         return $schema
@@ -18,36 +36,18 @@ class ContactSubmissionForm
                 Section::make('Thông tin liên hệ')
                     ->columns(2)
                     ->schema([
-                        TextInput::make('name')
-                            ->label('Họ tên')
-                            ->disabled(),
-                        TextInput::make('phone')
-                            ->label('Số điện thoại')
-                            ->disabled(),
-                        TextInput::make('email')
-                            ->label('Email')
-                            ->disabled(),
-                        TextInput::make('company')
-                            ->label('Công ty')
-                            ->disabled(),
-                        Select::make('job_title')
-                            ->label('Chức danh')
-                            ->options(ContactSubmission::JOB_TITLES)
-                            ->disabled(),
-                        Select::make('company_size')
-                            ->label('Quy mô nhân sự')
-                            ->options(ContactSubmission::COMPANY_SIZES)
-                            ->disabled(),
-                        TextInput::make('service_interest')
-                            ->label('Dịch vụ quan tâm')
-                            ->disabled(),
-                        TextInput::make('source')
-                            ->label('Nguồn biểu mẫu')
-                            ->disabled(),
-                        Textarea::make('message')
-                            ->label('Nội dung')
-                            ->disabled()
-                            ->columnSpanFull(),
+                        self::entry('name', 'Họ tên'),
+                        self::entry('phone', 'Số điện thoại'),
+                        self::entry('email', 'Email'),
+                        self::entry('company', 'Công ty'),
+                        self::entry('job_title', 'Chức danh', ContactSubmission::JOB_TITLES),
+                        self::entry('company_size', 'Quy mô nhân sự', ContactSubmission::COMPANY_SIZES),
+                        self::entry('service_interest', 'Giải pháp quan tâm'),
+                        self::entry('source', 'Nguồn biểu mẫu', [
+                            'lead-form' => 'Form nhanh (lead-form)',
+                            'contact-form' => 'Trang Liên hệ (contact-form)',
+                        ]),
+                        self::entry('message', 'Nội dung cần tư vấn')->columnSpanFull(),
                     ]),
                 Section::make('Xử lý')
                     ->columns(2)

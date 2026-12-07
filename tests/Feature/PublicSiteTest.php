@@ -48,15 +48,23 @@ class PublicSiteTest extends TestCase
         $response->assertDontSee('Ẩn');
     }
 
+    /** Các trường bắt buộc (trừ email và nội dung cần tư vấn). */
+    private function required(array $extra = []): array
+    {
+        return array_replace([
+            'company' => 'Công ty Demo', 'job_title' => 'manager', 'company_size' => '16-30',
+            'solution' => 'smartlabel', 'consent' => '1',
+        ], $extra);
+    }
+
     public function test_contact_form_stores_lead_and_redirects(): void
     {
-        $response = $this->post('/lien-he', [
+        $response = $this->post('/lien-he', $this->required([
             'name' => 'Nguyễn Văn A',
             'phone' => '0900000000',
             'email' => 'a@example.com',
             'message' => 'Tôi quan tâm dịch vụ',
-            'consent' => '1',
-        ]);
+        ]));
 
         $response->assertRedirect();
         $this->assertDatabaseHas('contact_submissions', [
@@ -77,10 +85,10 @@ class PublicSiteTest extends TestCase
     public function test_lead_can_omit_message_and_stores_company_solution_and_source(): void
     {
         $service = Service::whereSlug('smartlabel')->firstOrFail();
-        $this->post('/lien-he', [
-            'name' => 'Người gửi thử', 'phone' => '0900000000', 'company' => 'Công ty Demo',
-            'service_id' => $service->id, 'source' => 'lead-form', 'consent' => '1',
-        ])->assertRedirect()->assertSessionHas('contact_success');
+        $this->post('/lien-he', $this->required([
+            'name' => 'Người gửi thử', 'phone' => '0900000000', 'solution' => null,
+            'service_id' => $service->id, 'source' => 'lead-form',
+        ]))->assertRedirect()->assertSessionHas('contact_success');
         $this->assertDatabaseHas('contact_submissions', [
             'company' => 'Công ty Demo', 'service_interest' => 'SmartLabel', 'source' => 'lead-form', 'message' => null,
         ]);
@@ -89,9 +97,9 @@ class PublicSiteTest extends TestCase
     public function test_draft_solution_slug_survives_contact_form_without_publishing_the_solution(): void
     {
         $this->get('/lien-he?solution=datahub')->assertOk()->assertViewHas('selectedSolution', 'datahub');
-        $this->postJson('/lien-he', [
-            'name' => 'Người gửi thử', 'phone' => '0936685886', 'source' => 'lead-form', 'consent' => '1', 'solution' => 'datahub',
-        ])->assertOk();
+        $this->postJson('/lien-he', $this->required([
+            'name' => 'Người gửi thử', 'phone' => '0936685886', 'source' => 'lead-form', 'solution' => 'datahub',
+        ]))->assertOk();
         $this->assertDatabaseHas('contact_submissions', ['service_interest' => 'datahub', 'service_id' => null]);
         $this->assertDatabaseHas('services', ['slug' => 'datahub', 'status' => 'draft']);
     }
@@ -100,14 +108,15 @@ class PublicSiteTest extends TestCase
     {
         $this->from('/lien-he')
             ->post('/lien-he', ['name' => '', 'phone' => '', 'message' => ''])
-            ->assertSessionHasErrors(['name', 'phone', 'message']);
+            ->assertSessionHasErrors(['name', 'phone', 'company', 'job_title', 'company_size', 'service_id', 'consent'])
+            ->assertSessionDoesntHaveErrors(['message', 'email']);
     }
 
     public function test_contact_returns_json_success_and_field_errors(): void
     {
-        $this->postJson('/lien-he', [
-            'name' => 'Người gửi thử', 'phone' => '0900000000', 'source' => 'lead-form', 'consent' => '1',
-        ])->assertOk()->assertExactJson([
+        $this->postJson('/lien-he', $this->required([
+            'name' => 'Người gửi thử', 'phone' => '0900000000', 'source' => 'lead-form',
+        ]))->assertOk()->assertExactJson([
             'ok' => true, 'message' => 'Cảm ơn bạn. Happy Ecotech đã nhận được thông tin và sẽ sớm liên hệ.',
         ]);
 
@@ -119,7 +128,10 @@ class PublicSiteTest extends TestCase
             'errors' => [
                 'name' => ['Vui lòng nhập họ tên.'],
                 'phone' => ['Vui lòng nhập số điện thoại.'],
-                'message' => ['Vui lòng nhập nội dung.'],
+                'company' => ['Vui lòng nhập công ty.'],
+                'job_title' => ['Vui lòng chọn chức danh.'],
+                'company_size' => ['Vui lòng chọn quy mô nhân sự.'],
+                'service_id' => ['Vui lòng chọn giải pháp quan tâm.'],
             ],
         ]);
         $this->postJson('/lien-he', ['website' => 'https://example.test'])->assertOk()->assertJsonPath('ok', true);
@@ -128,22 +140,22 @@ class PublicSiteTest extends TestCase
 
     public function test_lead_requires_consent_and_vietnamese_phone_format(): void
     {
-        $lead = ['name' => 'Người gửi thử', 'phone' => '12345', 'source' => 'lead-form'];
+        $lead = $this->required(['name' => 'Người gửi thử', 'phone' => '12345', 'source' => 'lead-form', 'consent' => null]);
         $this->postJson('/lien-he', $lead)->assertUnprocessable()->assertJsonValidationErrors(['phone', 'consent']);
         $this->postJson('/lien-he', array_replace($lead, ['phone' => '+84 936.685.886', 'consent' => '1']))
             ->assertOk()->assertJsonPath('ok', true);
-        $this->post('/lien-he', ['name' => 'Người gửi thử', 'phone' => '024 1234.5678', 'message' => 'Tư vấn'])
+        $this->post('/lien-he', $this->required(['name' => 'Người gửi thử', 'phone' => '024 1234.5678', 'message' => 'Tư vấn']))
             ->assertRedirect()->assertSessionHas('contact_success');
-        $this->assertDatabaseHas('contact_submissions', ['phone' => '024 1234.5678', 'consent' => false]);
+        $this->assertDatabaseHas('contact_submissions', ['phone' => '024 1234.5678', 'consent' => true]);
     }
 
     public function test_retry_keeps_one_submission_and_one_notification(): void
     {
         Mail::shouldReceive('raw')->once();
-        $lead = [
+        $lead = $this->required([
             'name' => 'Người gửi thử', 'phone' => '0936685886', 'source' => 'lead-form',
-            'consent' => '1', 'idempotency_key' => (string) Str::uuid(),
-        ];
+            'idempotency_key' => (string) Str::uuid(),
+        ]);
         $first = $this->postJson('/lien-he', $lead)->assertOk()->assertJsonPath('ok', true)->json();
         $this->postJson('/lien-he', array_replace($lead, [
             'name' => 'Không ghi đè', 'idempotency_key' => strtoupper($lead['idempotency_key']),
@@ -156,7 +168,7 @@ class PublicSiteTest extends TestCase
 
     public function test_only_new_submissions_consume_throttle_and_invalid_keys_are_ignored(): void
     {
-        $lead = ['name' => 'Người gửi thử', 'phone' => '0936685886', 'source' => 'lead-form', 'consent' => '1'];
+        $lead = $this->required(['name' => 'Người gửi thử', 'phone' => '0936685886', 'source' => 'lead-form']);
         $key = (string) Str::uuid();
         $expected = $this->postJson('/lien-he', $lead + ['idempotency_key' => $key])->assertOk()->json();
         for ($i = 0; $i < 8; $i++) {
