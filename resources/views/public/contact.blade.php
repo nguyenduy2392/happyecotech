@@ -47,13 +47,13 @@
 
                     <div class="grid gap-5 sm:grid-cols-2">
                         <div class="field">
-                            <label for="c-name">Họ và tên</label>
+                            <label for="c-name">Họ và tên <span class="text-danger-600" aria-hidden="true">*</span></label>
                             <input class="input" id="c-name" name="name" type="text" value="{{ old('name') }}" autocomplete="name" required
                                 @error('name') aria-invalid="true" aria-describedby="c-name-err" @enderror />
                             @error('name') <p id="c-name-err" class="field-error">{{ $message }}</p> @enderror
                         </div>
                         <div class="field">
-                            <label for="c-phone">Số điện thoại</label>
+                            <label for="c-phone">Số điện thoại <span class="text-danger-600" aria-hidden="true">*</span></label>
                             <input class="input" id="c-phone" name="phone" type="tel" inputmode="tel" value="{{ old('phone') }}" autocomplete="tel" required
                                 @error('phone') aria-invalid="true" aria-describedby="c-phone-err" @enderror />
                             @error('phone') <p id="c-phone-err" class="field-error">{{ $message }}</p> @enderror
@@ -65,26 +65,32 @@
                             @error('email') <p id="c-email-err" class="field-error">{{ $message }}</p> @enderror
                         </div>
                         <div class="field">
-                            <label for="c-company">Công ty / Đơn vị <span class="font-normal text-ink-500">(không bắt buộc)</span></label>
-                            <input class="input" id="c-company" name="company" type="text" value="{{ old('company') }}" autocomplete="organization" />
+                            <label for="c-company">Công ty / Đơn vị <span class="text-danger-600" aria-hidden="true">*</span></label>
+                            <input class="input" id="c-company" name="company" type="text" value="{{ old('company') }}" autocomplete="organization" required
+                                @error('company') aria-invalid="true" aria-describedby="c-company-err" @enderror />
+                            @error('company') <p id="c-company-err" class="field-error">{{ $message }}</p> @enderror
                         </div>
                         <div class="field">
-                            <label for="c-job-title">Chức danh <span class="font-normal text-ink-500">(không bắt buộc)</span></label>
-                            <select class="input" id="c-job-title" name="job_title" autocomplete="organization-title">
+                            <label for="c-job-title">Chức danh <span class="text-danger-600" aria-hidden="true">*</span></label>
+                            <select class="input" id="c-job-title" name="job_title" autocomplete="organization-title" required
+                                @error('job_title') aria-invalid="true" aria-describedby="c-job-title-err" @enderror>
                                 <option value="">Chọn chức danh</option>
                                 @foreach (\App\Models\ContactSubmission::JOB_TITLES as $key => $label)
                                     <option value="{{ $key }}" @selected(old('job_title') === $key)>{{ $label }}</option>
                                 @endforeach
                             </select>
+                            @error('job_title') <p id="c-job-title-err" class="field-error">{{ $message }}</p> @enderror
                         </div>
                         <div class="field">
-                            <label for="c-company-size">Quy mô nhân sự <span class="font-normal text-ink-500">(không bắt buộc)</span></label>
-                            <select class="input" id="c-company-size" name="company_size">
+                            <label for="c-company-size">Quy mô nhân sự <span class="text-danger-600" aria-hidden="true">*</span></label>
+                            <select class="input" id="c-company-size" name="company_size" required
+                                @error('company_size') aria-invalid="true" aria-describedby="c-company-size-err" @enderror>
                                 <option value="">Chọn quy mô</option>
                                 @foreach (\App\Models\ContactSubmission::COMPANY_SIZES as $key => $label)
                                     <option value="{{ $key }}" @selected(old('company_size') === $key)>{{ $label }}</option>
                                 @endforeach
                             </select>
+                            @error('company_size') <p id="c-company-size-err" class="field-error">{{ $message }}</p> @enderror
                         </div>
                     </div>
 
@@ -99,27 +105,29 @@
                         <p class="rounded-2xl bg-brand-50 p-3 text-sm" data-solution-note>Giải pháp quan tâm: <strong>{{ $solMeta['name'] ?? $solSlug }}</strong></p>
                     @endif
                     <div class="field">
-                        <label for="c-service">Giải pháp quan tâm <span class="font-normal text-ink-500">(không bắt buộc)</span></label>
-                        <select class="input" id="c-service" name="service_id" data-solution-select>
-                            <option value="">Chưa chọn, cần tư vấn thêm</option>
+                        <label for="c-service">Giải pháp quan tâm <span class="text-danger-600" aria-hidden="true">*</span></label>
+                        <select class="input" id="c-service" name="service_id" data-solution-select @required(! ($solSlug && ! $solHasService))
+                            @error('service_id') aria-invalid="true" aria-describedby="c-service-err" @enderror>
+                            <option value="">Chọn giải pháp quan tâm</option>
                             @foreach ($services as $svc)
                                 <option value="{{ $svc->id }}" data-slug="{{ $svc->slug }}" @selected((string) old('service_id', request('service')) === (string) $svc->id || (! old('service_id') && ($selectedSolution ?? null) === $svc->slug))>{{ $svc->name }}</option>
                             @endforeach
                         </select>
+                        @error('service_id') <p id="c-service-err" class="field-error">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="field">
-                        <label for="c-message">Nội dung cần tư vấn</label>
-                        <textarea class="input" id="c-message" name="message" rows="5" required
+                        <label for="c-message">Nội dung cần tư vấn <span class="font-normal text-ink-500">(không bắt buộc)</span></label>
+                        <textarea class="input" id="c-message" name="message" rows="5"
                             @error('message') aria-invalid="true" aria-describedby="c-message-err" @enderror>{{ old('message') }}</textarea>
                         @error('message') <p id="c-message-err" class="field-error">{{ $message }}</p> @enderror
                     </div>
 
                     <div class="field">
                         <label class="flex items-start gap-3 font-normal">
-                            <input type="checkbox" name="consent" value="1" class="mt-1 size-5 accent-brand-600" @checked(old('consent'))
+                            <input type="checkbox" name="consent" value="1" class="mt-1 size-5 accent-brand-600" @checked(old('consent')) required
                                 @error('consent') aria-invalid="true" aria-describedby="c-consent-err" @enderror />
-                            <span>Tôi đồng ý để Happy Ecotech lưu và sử dụng thông tin này nhằm liên hệ tư vấn.</span>
+                            <span>Tôi đồng ý để Happy Ecotech lưu và sử dụng thông tin này nhằm liên hệ tư vấn. <span class="text-danger-600" aria-hidden="true">*</span></span>
                         </label>
                         @error('consent') <p id="c-consent-err" class="field-error">{{ $message }}</p> @enderror
                     </div>

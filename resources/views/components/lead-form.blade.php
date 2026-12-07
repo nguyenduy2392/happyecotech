@@ -3,7 +3,7 @@
     'serviceId' => null,
     'tone' => 'light',
 ])
-{{-- Form lead ngắn: Họ tên, SĐT, Công ty, Giải pháp. POST về contact.submit với source=lead-form (không cần message). --}}
+{{-- Form lead ngắn: Họ tên, SĐT, Công ty, Chức danh, Quy mô, Giải pháp (tất cả bắt buộc, đánh dấu *). POST về contact.submit với source=lead-form (không cần message). --}}
 @php
     $services = \App\Models\Service::query()->published()->ordered()->get(['id', 'name', 'slug']);
     $selected = old('service_id', $serviceId);
@@ -27,59 +27,67 @@
     </div>
 
     <div class="field">
-        <label for="{{ $id }}-name">Họ và tên</label>
+        <label for="{{ $id }}-name">Họ và tên <span class="text-danger-600" aria-hidden="true">*</span></label>
         <input class="input" type="text" id="{{ $id }}-name" name="name" value="{{ old('name') }}" autocomplete="name" required
             @error('name') aria-invalid="true" aria-describedby="{{ $id }}-name-err" @enderror />
         @error('name') <p id="{{ $id }}-name-err" class="field-error">{{ $message }}</p> @enderror
     </div>
 
     <div class="field">
-        <label for="{{ $id }}-phone">Số điện thoại</label>
+        <label for="{{ $id }}-phone">Số điện thoại <span class="text-danger-600" aria-hidden="true">*</span></label>
         <input class="input" type="tel" inputmode="tel" id="{{ $id }}-phone" name="phone" value="{{ old('phone') }}" autocomplete="tel" required
             @error('phone') aria-invalid="true" aria-describedby="{{ $id }}-phone-err" @enderror />
         @error('phone') <p id="{{ $id }}-phone-err" class="field-error">{{ $message }}</p> @enderror
     </div>
 
     <div class="field">
-        <label for="{{ $id }}-company">Công ty / Đơn vị <span class="font-normal text-ink-500">(không bắt buộc)</span></label>
-        <input class="input" type="text" id="{{ $id }}-company" name="company" value="{{ old('company') }}" autocomplete="organization" />
+        <label for="{{ $id }}-company">Công ty / Đơn vị <span class="text-danger-600" aria-hidden="true">*</span></label>
+        <input class="input" type="text" id="{{ $id }}-company" name="company" value="{{ old('company') }}" autocomplete="organization" required
+            @error('company') aria-invalid="true" aria-describedby="{{ $id }}-company-err" @enderror />
+        @error('company') <p id="{{ $id }}-company-err" class="field-error">{{ $message }}</p> @enderror
     </div>
 
     <div class="field">
-        <label for="{{ $id }}-job-title">Chức danh <span class="font-normal text-ink-500">(không bắt buộc)</span></label>
-        <select class="input" id="{{ $id }}-job-title" name="job_title" autocomplete="organization-title">
+        <label for="{{ $id }}-job-title">Chức danh <span class="text-danger-600" aria-hidden="true">*</span></label>
+        <select class="input" id="{{ $id }}-job-title" name="job_title" autocomplete="organization-title" required
+            @error('job_title') aria-invalid="true" aria-describedby="{{ $id }}-job-title-err" @enderror>
             <option value="">Chọn chức danh</option>
             @foreach (\App\Models\ContactSubmission::JOB_TITLES as $key => $label)
                 <option value="{{ $key }}" @selected(old('job_title') === $key)>{{ $label }}</option>
             @endforeach
         </select>
+        @error('job_title') <p id="{{ $id }}-job-title-err" class="field-error">{{ $message }}</p> @enderror
     </div>
 
     <div class="field">
-        <label for="{{ $id }}-company-size">Quy mô nhân sự <span class="font-normal text-ink-500">(không bắt buộc)</span></label>
-        <select class="input" id="{{ $id }}-company-size" name="company_size">
+        <label for="{{ $id }}-company-size">Quy mô nhân sự <span class="text-danger-600" aria-hidden="true">*</span></label>
+        <select class="input" id="{{ $id }}-company-size" name="company_size" required
+            @error('company_size') aria-invalid="true" aria-describedby="{{ $id }}-company-size-err" @enderror>
             <option value="">Chọn quy mô</option>
             @foreach (\App\Models\ContactSubmission::COMPANY_SIZES as $key => $label)
                 <option value="{{ $key }}" @selected(old('company_size') === $key)>{{ $label }}</option>
             @endforeach
         </select>
+        @error('company_size') <p id="{{ $id }}-company-size-err" class="field-error">{{ $message }}</p> @enderror
     </div>
 
     <div class="field">
-        <label for="{{ $id }}-service">Giải pháp quan tâm <span class="font-normal text-ink-500">(không bắt buộc)</span></label>
-        <select class="input" id="{{ $id }}-service" name="service_id">
-            <option value="">Chưa chọn, cần tư vấn thêm</option>
+        <label for="{{ $id }}-service">Giải pháp quan tâm <span class="text-danger-600" aria-hidden="true">*</span></label>
+        <select class="input" id="{{ $id }}-service" name="service_id" required
+            @error('service_id') aria-invalid="true" aria-describedby="{{ $id }}-service-err" @enderror>
+            <option value="">Chọn giải pháp quan tâm</option>
             @foreach ($services as $svc)
                 <option value="{{ $svc->id }}" data-slug="{{ $svc->slug }}" @selected((string) $selected === (string) $svc->id)>{{ $svc->name }}</option>
             @endforeach
         </select>
+        @error('service_id') <p id="{{ $id }}-service-err" class="field-error">{{ $message }}</p> @enderror
     </div>
 
     <div class="field">
         <label class="flex items-start gap-3 font-normal">
             <input type="checkbox" name="consent" value="1" class="mt-1 size-5 accent-brand-600" @checked(old('consent')) required
                 @error('consent') aria-invalid="true" aria-describedby="{{ $id }}-consent-err" @enderror />
-            <span>Tôi đồng ý để Happy Ecotech liên hệ tư vấn qua thông tin trên.</span>
+            <span>Tôi đồng ý để Happy Ecotech liên hệ tư vấn qua thông tin trên. <span class="text-danger-600" aria-hidden="true">*</span></span>
         </label>
         @error('consent') <p id="{{ $id }}-consent-err" class="field-error">{{ $message }}</p> @enderror
     </div>
