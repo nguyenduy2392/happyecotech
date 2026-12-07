@@ -60,4 +60,10 @@ jobs:
             sed -i "s/^SERVICE_TAG_HAPPY_ECOTECH=.*/SERVICE_TAG_HAPPY_ECOTECH=${{ env.IMAGE_TAG }}/" .env  # cập nhật SERVICE_TAG trong file .env
             docker-compose -f docker-compose.prod.yml pull happy-ecotech
             docker-compose -f docker-compose.prod.yml up -d happy-ecotech
+            # Chạy migration DB (chờ container sẵn sàng, thử lại tối đa 10 lần); lỗi migrate làm job deploy fail để không bỏ sót
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+              docker-compose -f docker-compose.prod.yml exec -T happy-ecotech php artisan migrate --force && break
+              [ "$i" = 10 ] && exit 1
+              sleep 3
+            done
             docker-compose -f docker-compose.prod.yml exec gateway nginx -s reload # reload nginx để áp dụng thay đổi nếu cần
