@@ -68,6 +68,24 @@
                             <label for="c-company">Công ty / Đơn vị <span class="font-normal text-ink-500">(không bắt buộc)</span></label>
                             <input class="input" id="c-company" name="company" type="text" value="{{ old('company') }}" autocomplete="organization" />
                         </div>
+                        <div class="field">
+                            <label for="c-job-title">Chức danh <span class="font-normal text-ink-500">(không bắt buộc)</span></label>
+                            <select class="input" id="c-job-title" name="job_title" autocomplete="organization-title">
+                                <option value="">Chọn chức danh</option>
+                                @foreach (\App\Models\ContactSubmission::JOB_TITLES as $key => $label)
+                                    <option value="{{ $key }}" @selected(old('job_title') === $key)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="c-company-size">Quy mô nhân sự <span class="font-normal text-ink-500">(không bắt buộc)</span></label>
+                            <select class="input" id="c-company-size" name="company_size">
+                                <option value="">Chọn quy mô</option>
+                                @foreach (\App\Models\ContactSubmission::COMPANY_SIZES as $key => $label)
+                                    <option value="{{ $key }}" @selected(old('company_size') === $key)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                     </div>
 
                     @php

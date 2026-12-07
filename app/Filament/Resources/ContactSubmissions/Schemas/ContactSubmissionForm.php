@@ -30,6 +30,14 @@ class ContactSubmissionForm
                         TextInput::make('company')
                             ->label('Công ty')
                             ->disabled(),
+                        Select::make('job_title')
+                            ->label('Chức danh')
+                            ->options(ContactSubmission::JOB_TITLES)
+                            ->disabled(),
+                        Select::make('company_size')
+                            ->label('Quy mô nhân sự')
+                            ->options(ContactSubmission::COMPANY_SIZES)
+                            ->disabled(),
                         TextInput::make('service_interest')
                             ->label('Dịch vụ quan tâm')
                             ->disabled(),

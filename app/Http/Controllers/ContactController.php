@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ContactSubmissionRequest;
 use App\Models\ContactSubmission;
 use App\Models\Service;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Mail;
 
 class ContactController extends Controller
@@ -40,6 +41,7 @@ class ContactController extends Controller
             'phone' => $request->string('phone'),
             'email' => $request->input('email'),
             'company' => $request->input('company'),
+            ...array_filter(Arr::only($data, ['job_title', 'company_size']), 'filled'),
             'service_id' => $service?->id,
             'service_interest' => $solution ?? $service?->name,
             'source' => $data['source'] ?? 'contact-form',
@@ -88,6 +90,8 @@ class ContactController extends Controller
                 ."Điện thoại: {$submission->phone}\n"
                 ."Email: {$submission->email}\n"
                 ."Công ty: {$submission->company}\n"
+                .'Chức danh: '.(ContactSubmission::JOB_TITLES[$submission->job_title] ?? '—')."\n"
+                .'Quy mô nhân sự: '.(ContactSubmission::COMPANY_SIZES[$submission->company_size] ?? '—')."\n"
                 .'Dịch vụ quan tâm: '.($submission->service_interest ?? '—')."\n"
                 ."Nội dung:\n{$submission->message}\n";
 

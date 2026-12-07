@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Models\ContactSubmission;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Validation\Rule;
 
 class ContactSubmissionRequest extends FormRequest
 {
@@ -59,6 +61,8 @@ class ContactSubmissionRequest extends FormRequest
             'phone' => ['required', 'string', 'max:30', 'regex:/\A(?:0|\+84)[ .]*[1-9](?:[ .]*[0-9]){8,9}\z/'],
             'email' => ['nullable', 'email', 'max:255'],
             'company' => ['nullable', 'string', 'max:255'],
+            'job_title' => ['nullable', Rule::in(array_keys(ContactSubmission::JOB_TITLES))],
+            'company_size' => ['nullable', Rule::in(array_keys(ContactSubmission::COMPANY_SIZES))],
             'service_id' => ['nullable', 'integer', 'exists:services,id'],
             'solution' => ['nullable', 'string', 'max:255', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/'],
             'source' => ['nullable', 'in:contact-form,lead-form'],
@@ -80,6 +84,8 @@ class ContactSubmissionRequest extends FormRequest
             'phone' => 'số điện thoại',
             'email' => 'email',
             'company' => 'công ty',
+            'job_title' => 'chức danh',
+            'company_size' => 'quy mô nhân sự',
             'service_id' => 'dịch vụ quan tâm',
             'message' => 'nội dung',
             'consent' => 'đồng ý chính sách',
@@ -94,6 +100,8 @@ class ContactSubmissionRequest extends FormRequest
         return [
             'required' => 'Vui lòng nhập :attribute.',
             'email' => 'Email không hợp lệ.',
+            'job_title.in' => 'Giá trị chức danh không hợp lệ.',
+            'company_size.in' => 'Giá trị quy mô nhân sự không hợp lệ.',
             'consent.accepted' => 'Bạn cần đồng ý với chính sách dữ liệu.',
             'consent.required' => 'Bạn cần đồng ý với chính sách dữ liệu.',
             'phone.regex' => 'Nhập số điện thoại Việt Nam bắt đầu bằng 0 hoặc +84.',
